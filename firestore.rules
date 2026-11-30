@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validName(value, maxLength) {
+      return value is string && value.size() >= 2 && value.size() <= maxLength;
+    }
+
+    match /users/{uid} {
+      allow get: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasAll(['nombre', 'email', 'rol'])
+        && request.resource.data.keys().hasOnly(['nombre', 'email', 'rol'])
+        && validName(request.resource.data.nombre, 80)
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.rol == 'apoderado';
+
+      match /children/{childId} {
+        allow get: if owner(uid) && childId == 'principal';
+        allow create, update: if owner(uid) && childId == 'principal'
+          && request.resource.data.keys().hasAll(['nombre', 'edad', 'avatar'])
+          && request.resource.data.keys().hasOnly(['nombre', 'edad', 'avatar'])
+          && validName(request.resource.data.nombre, 40)
+          && request.resource.data.edad is int
+          && request.resource.data.edad >= 7 && request.resource.data.edad <= 12
+          && request.resource.data.avatar in ['bee', 'star', 'flower'];
+
+        match /brushing_sessions/{sessionId} {
+          function validSession() {
+            let d = request.resource.data;
+            return d.keys().hasAll([
+                'fecha', 'duracion', 'estado', 'evidenciaRuta', 'estadoEvidencia'
+              ])
+              && d.keys().hasOnly([
+                'fecha', 'duracion', 'estado', 'evidenciaRuta', 'estadoEvidencia'
+              ])
+              && d.fecha is timestamp
+              && d.duracion is int && d.duracion >= 0
+              && (
+                (d.estado == 'completada' && d.duracion == 120)
+                || (d.estado == 'interrumpida' && d.duracion < 120)
+              )
+              && (
+                (d.estadoEvidencia == 'guardada'
+                  && d.evidenciaRuta == 'evidence/' + uid + '/' + sessionId + '.jpg')
+                || (d.estadoEvidencia in [
+                    'sin_consentimiento', 'omitida', 'permiso_denegado',
+                    'camara_no_disponible', 'error_subida'
+                  ] && d.evidenciaRuta == null)
+              );
+          }
+
+          allow get: if owner(uid) && childId == 'principal';
+          allow list: if owner(uid) && childId == 'principal'
+            && request.query.limit <= 30;
+          allow create: if owner(uid) && childId == 'principal'
+            && exists(/databases/$(database)/documents/users/$(uid)/children/$(childId))
+            && validSession();
+          allow update: if owner(uid) && childId == 'principal'
+            && request.resource.data == resource.data;
+        }
+      }
+    }
+  }
+}

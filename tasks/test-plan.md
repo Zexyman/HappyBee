@@ -13,8 +13,8 @@
 | P-03 | Intenta entrar con contraseña incorrecta de seis o más caracteres. | Mensaje de credenciales incorrectas y acceso rechazado. | Pendiente en dispositivo |
 | P-04 | Crea un perfil, edita alias, edad o avatar. Intenta guardar sin edad. | Perfil válido persistido en Firestore. El formulario rechaza el incompleto. | Pendiente en dispositivo |
 | P-05 | Después de guardar perfil y rutina, cierra completamente y reabre. | Cuenta restaurada, perfil editado y sesión visibles. | Pendiente en dispositivo |
-| P-06 | Inicia el reloj y espera el cambio de zona. Pon la app en segundo plano brevemente. | Empieza en 02:00, cambian zonas cada 30 s y se conserva el tiempo al volver. | Pendiente en dispositivo |
-| P-07 | Autoriza foto al comenzar y acepta el permiso. Apunta al objeto hasta la captura y guarda. | Vista previa real en un instante variable, JPEG en Storage y referencia en Firestore. | Pendiente en dispositivo |
+| P-06 | Autoriza la cámara, inicia el reloj y espera el cambio de zona. Pon la app en segundo plano brevemente y vuelve. | Empieza en 02:00. Con la vista previa frontal activa, la animación sigue y las zonas cambian cada 30 s. El reloj se pausa y la cámara se libera en segundo plano. Al volver, el reloj continúa si la rutina sigue activa y la vista previa se reanuda si la cámara sigue habilitada. | Pendiente en dispositivo |
+| P-07 | Autoriza foto y acepta el permiso. Encuadra un objeto con la cámara frontal, registra el segundo de captura en varias rutinas y guarda. | Vista previa frontal integrada y una sola foto automática en un segundo elegido al azar durante cada rutina. El reloj y la animación siguen durante la captura. Al guardar, verifica el JPEG en Storage y su referencia en Firestore. | Pendiente en dispositivo |
 | P-08 | Desde permisos de Android revoca cámara. Autoriza foto en app y deniega en el sistema. | La sesión se guarda y el historial indica «Permiso denegado». | Pendiente en dispositivo |
 | P-09 | Completa una rutina y toca Guardar dos veces rápidamente. | Un registro con fecha, 120 s, estado completada y perfil correcto. | Pendiente en dispositivo |
 | P-10 | Ingresa con B y usa simuladores de reglas o clientes de prueba tal como se indica debajo. | A accede a su perfil, sesión y foto. B tiene panel propio y se deniega acceso cruzado. | Pendiente en proyecto Firebase |
@@ -23,7 +23,7 @@
 | P-13 | Pulsa el ícono de salir e intenta volver al panel. | Se muestra bienvenida y se solicita autenticación para acceder. | Pendiente en dispositivo |
 | P-14 | Inicia y elige Terminar antes cerca de 15 s. Guarda. | Registro interrumpido y duración real menor a 120 s. | Pendiente en dispositivo |
 | P-15 | Al llegar a guardar corta Internet, espera el error y vuelve a activar red. Pulsa Guardar de nuevo. | Mismo ID de sesión y una sola fila después de sincronizar. | Pendiente en dispositivo |
-| P-16 | Autoriza la cámara y pulsa Omitir foto en la vista previa. Vuelve a probar sin activar cámara. | En ambos casos se guarda la sesión con el estado de evidencia correcto. | Pendiente en dispositivo |
+| P-16 | Autoriza la cámara y pulsa **Desactivar cámara** antes de la captura. Repite tras la captura y, en otra rutina, sin autorizarla. | La vista previa se cierra al desactivar la cámara. Se cancela o descarta la foto según el momento de desactivación. Cada rutina se guarda con el estado de evidencia correcto. | Pendiente en dispositivo |
 | P-17 | Prueba la vista con tamaño de letra aumentado y en pantalla de tamaño distinto. | Etiquetas legibles, desplazamiento y controles alcanzables. | Pendiente en dispositivo |
 | P-18 | Firma el AAB y ejecuta la verificación mostrada en la guía. | El AAB se genera y Jarsigner verifica la firma. | Pendiente con firma propia |
 

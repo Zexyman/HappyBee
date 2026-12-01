@@ -8,7 +8,7 @@ Authentication gestiona el correo, contraseña y nombre de demostración del apo
 
 ## Cámara y acceso
 
-La autorización es voluntaria en cada rutina y Android puede pedir permiso adicional. La captura se realiza una vez durante la sesión autorizada y se puede omitir. La app usa cámara sin audio. Las rutas de base de datos y Storage restringen el acceso desde la app al UID del apoderado. El operador del proyecto administra el servicio Firebase y puede gestionar dichos datos.
+La autorización es voluntaria en cada rutina y Android puede pedir permiso adicional. Mientras está habilitada, la cámara frontal muestra una vista previa durante la guía y toma una foto automáticamente en un momento aleatorio. Puedes desactivarla durante la rutina para detener la vista previa y descartar cualquier foto tomada. La app usa cámara sin audio. Las rutas de base de datos y Storage restringen el acceso desde la app al UID del apoderado. El operador del proyecto administra el servicio Firebase y puede gestionar dichos datos.
 
 ## Eliminación
 

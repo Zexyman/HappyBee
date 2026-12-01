@@ -15,7 +15,7 @@
 
 Happy Bee acompaña el cepillado diario con una rutina de dos minutos. El temporizador y las instrucciones por zonas muestran qué parte recorrer y en qué dirección realizar el barrido. El apoderado puede crear una cuenta, personalizar un perfil infantil y revisar las sesiones asociadas a su cuenta.
 
-La cámara es opcional. Si se autoriza, Happy Bee abre la vista previa durante el cepillado y toma una fotografía tras una cuenta regresiva. Se puede omitir la foto y guardar la rutina. El panel muestra duración, fecha, estado y disponibilidad de evidencia.
+La cámara es opcional. Si se autoriza, Happy Bee muestra la vista previa frontal junto a la guía de cepillado y toma una fotografía automáticamente en un momento aleatorio. El apoderado puede desactivar la cámara durante la rutina y guardar el cepillado. El panel muestra duración, fecha, estado y disponibilidad de evidencia.
 
 ## Material de ficha
 

@@ -27,7 +27,6 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
   RoutinePhase _phase = RoutinePhase.ready;
   bool _consent = false;
   bool _foreground = true;
-  bool _cameraOpen = false;
   bool _confirming = false;
   bool _saving = false;
   int? _captureAt;
@@ -42,6 +41,9 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _foreground =
+        (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
+        AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -56,10 +58,7 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
   }
 
   void _resumeClock() {
-    if (_foreground &&
-        !_cameraOpen &&
-        !_confirming &&
-        _phase == RoutinePhase.active) {
+    if (_foreground && !_confirming && _phase == RoutinePhase.active) {
       _clock.start();
     }
   }
@@ -91,33 +90,26 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
       return;
     }
     if (elapsed != _elapsed) setState(() => _elapsed = elapsed);
-    final captureAt = _captureAt;
-    if (captureAt != null && elapsed >= captureAt) _capture();
   }
 
-  Future<void> _capture() async {
+  void _receiveCapture(CaptureResult result) {
     if (_phase != RoutinePhase.active ||
-        !_foreground ||
-        _cameraOpen ||
-        _confirming) {
+        _captureAt == null ||
+        (_confirming && result.bytes != null)) {
       return;
     }
-    _captureAt = null;
-    _clock.stop();
-    setState(() => _cameraOpen = true);
-    final result = await Navigator.of(context).push<CaptureResult>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => const CameraEvidencePage(),
-      ),
-    );
-    if (!mounted) return;
     setState(() {
-      _cameraOpen = false;
-      _photo = result?.bytes;
-      _evidence = result?.status ?? EvidenceStatus.skipped;
+      _photo = result.bytes;
+      _evidence = result.status;
     });
-    _resumeClock();
+  }
+
+  void _disableCamera() {
+    setState(() {
+      _captureAt = null;
+      _photo = null;
+      _evidence = EvidenceStatus.skipped;
+    });
   }
 
   void _review() {
@@ -125,13 +117,14 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
     _ticker?.cancel();
     setState(() {
       _elapsed = min(_clock.elapsed.inSeconds, routineSeconds);
+      _captureAt = null;
       _phase = RoutinePhase.review;
     });
   }
 
   Future<void> _interrupt() async {
-    if (_confirming || _cameraOpen || _phase != RoutinePhase.active) return;
-    _confirming = true;
+    if (_confirming || _phase != RoutinePhase.active) return;
+    setState(() => _confirming = true);
     _clock.stop();
     final stop = await _confirm(
       '¿Terminar el cepillado?',
@@ -139,10 +132,11 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
       'Terminar',
     );
     if (!mounted) return;
-    _confirming = false;
     if (stop) {
+      _confirming = false;
       _review();
     } else {
+      setState(() => _confirming = false);
       _resumeClock();
     }
   }
@@ -250,16 +244,20 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _consent,
-            onChanged: (value) => setState(() => _consent = value),
-            title: const Text('Autorizar foto opcional'),
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _consent,
+              onChanged: (value) => setState(() => _consent = value),
+              title: const Text('Autorizar foto opcional'),
+            ),
           ),
           const Text(
-            'La cámara se abrirá una vez durante el cepillado. '
-            'Podrás omitir la foto antes de tomarla. Se guardará en el historial privado. '
-            'Para la demostración, apunta a un objeto.',
+            'La cámara frontal estará activa durante el cepillado y tomará '
+            'una sola foto en un momento aleatorio. Puedes apagarla y descartar '
+            'la foto en cualquier momento de la rutina. Para la demostración, '
+            'encuadra un objeto sin personas.',
           ),
         ],
       ),
@@ -275,6 +273,7 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
   List<Widget> _active(TextTheme text) {
     final index = zoneIndex(_elapsed);
     final zone = brushingZones[index];
+    final captureAt = _captureAt;
     return [
       SectionCard(
         color: cream,
@@ -311,7 +310,30 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
               style: text.bodyLarge,
             ),
             const SizedBox(height: 8),
-            SweepMotion(key: ValueKey(index), upper: zone.upper),
+            Row(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SweepMotion(
+                        key: ValueKey(index),
+                        upper: zone.upper,
+                      ),
+                    ),
+                  ),
+                ),
+                if (captureAt != null) ...[
+                  const SizedBox(width: 8),
+                  RoutineCamera(
+                    elapsed: _elapsed,
+                    captureAt: captureAt,
+                    allowCapture: !_confirming,
+                    onResult: _receiveCapture,
+                  ),
+                ],
+              ],
+            ),
             const SizedBox(height: 6),
             const Text(
               'Pasa por la cara exterior, interior y de masticación.',
@@ -322,18 +344,22 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
           ],
         ),
       ),
-      if (_consent && _captureAt == null && !_cameraOpen) ...[
-        const SizedBox(height: 8),
-        Text(
-          _photo == null
-              ? _evidence.label
-              : 'Foto tomada. Se subirá al guardar.',
+      if (_consent &&
+          (_evidence != EvidenceStatus.skipped || captureAt == null))
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            _photo == null ? _evidence.label : 'Foto tomada',
+            textAlign: TextAlign.center,
+          ),
         ),
-      ],
-      TextButton(
-        onPressed: _cameraOpen ? null : _interrupt,
-        child: const Text('Terminar antes'),
-      ),
+      if (captureAt != null)
+        TextButton.icon(
+          onPressed: _disableCamera,
+          icon: const Icon(Icons.videocam_off_outlined),
+          label: const Text('Desactivar cámara'),
+        ),
+      TextButton(onPressed: _interrupt, child: const Text('Terminar antes')),
     ];
   }
 

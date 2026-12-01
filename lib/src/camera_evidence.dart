@@ -15,119 +15,186 @@ class CaptureResult {
   final Uint8List? bytes;
 }
 
-class CameraEvidencePage extends StatefulWidget {
-  const CameraEvidencePage({super.key});
+class RoutineCamera extends StatefulWidget {
+  const RoutineCamera({
+    super.key,
+    required this.elapsed,
+    required this.captureAt,
+    required this.allowCapture,
+    required this.onResult,
+  });
+
+  final int elapsed;
+  final int captureAt;
+  final bool allowCapture;
+  final ValueChanged<CaptureResult> onResult;
 
   @override
-  State<CameraEvidencePage> createState() => _CameraEvidencePageState();
+  State<RoutineCamera> createState() => _RoutineCameraState();
 }
 
-class _CameraEvidencePageState extends State<CameraEvidencePage>
-    with WidgetsBindingObserver {
+class _RoutineCameraState extends State<RoutineCamera>
+    with WidgetsBindingObserver, AutomaticKeepAliveClientMixin<RoutineCamera> {
+  late AppLifecycleState _lifecycle;
   CameraController? _controller;
-  Timer? _countdownTimer;
-  CaptureResult? _failure;
-  bool _initializing = true;
-  bool _taking = false;
-  bool _closing = false;
-  int _countdown = 5;
+  Future<void> _release = Future<void>.value();
+  Future<XFile>? _pendingPhoto;
+  EvidenceStatus? _openingFailure;
+  bool _opening = false;
+  bool _attempted = false;
+
+  bool get _foreground => _lifecycle == AppLifecycleState.resumed;
+
+  // The camera and the one-shot trigger belong to the session, even when the
+  // scrollable guide moves the preview outside the viewport.
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle =
+        WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
-    _openCamera();
+    unawaited(_open());
   }
 
-  Future<void> _openCamera() async {
+  @override
+  void didUpdateWidget(RoutineCamera oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    unawaited(_captureIfDue());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycle = state;
+    final initialized = _controller?.value.isInitialized ?? false;
+    if (_foreground) {
+      if (initialized) {
+        setState(() {});
+        unawaited(_captureIfDue());
+      } else {
+        unawaited(_open());
+      }
+    } else if (_controller != null &&
+        (initialized || state != AppLifecycleState.inactive)) {
+      // The Android permission prompt can make the app inactive while the
+      // controller is still initializing. Let that permission request finish.
+      setState(_releaseController);
+    }
+  }
+
+  Future<void> _open() async {
+    if (!_foreground ||
+        _opening ||
+        _controller != null ||
+        _openingFailure != null) {
+      return;
+    }
+
+    _opening = true;
+    CameraController? openingController;
     try {
+      await _release;
+      if (!mounted || !_foreground) return;
+
       final cameras = await availableCameras();
-      if (!mounted || _closing) return;
-      if (cameras.isEmpty ||
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-        _fail(EvidenceStatus.unavailable);
+      if (!mounted || !_foreground) return;
+
+      final front = cameras
+          .where((camera) => camera.lensDirection == CameraLensDirection.front)
+          .firstOrNull;
+      if (front == null) {
+        _reportOpeningFailure(EvidenceStatus.unavailable);
         return;
       }
-      final selected = cameras.firstWhere(
-        (camera) => camera.lensDirection == CameraLensDirection.back,
-        orElse: () => cameras.first,
-      );
+
       final controller = CameraController(
-        selected,
+        front,
         ResolutionPreset.medium,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
-      _controller = controller;
+      openingController = _controller = controller;
       await controller.initialize();
-      if (!mounted || _closing) return;
-      // On Android the permission callback can arrive before onResume.
-      for (var attempt = 0; attempt < 15; attempt++) {
-        if (WidgetsBinding.instance.lifecycleState ==
-            AppLifecycleState.resumed) {
-          break;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        if (!mounted || _closing) return;
-      }
-      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-        _fail(EvidenceStatus.unavailable);
+      if (!mounted || !identical(_controller, controller)) return;
+
+      setState(() {});
+      unawaited(_captureIfDue());
+    } catch (error) {
+      if (!mounted ||
+          (openingController != null &&
+              !identical(_controller, openingController))) {
         return;
       }
-      setState(() => _initializing = false);
-      _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted || _closing) {
-          timer.cancel();
-          return;
-        }
-        setState(() => _countdown--);
-        if (_countdown == 0) {
-          timer.cancel();
-          _takePhoto(controller);
-        }
-      });
-    } on CameraException catch (error) {
-      final status = switch (error.code) {
-        'CameraAccessDenied' ||
-        'CameraAccessDeniedWithoutPrompt' ||
-        'CameraAccessRestricted' => EvidenceStatus.denied,
-        _ => EvidenceStatus.unavailable,
-      };
-      _fail(status);
-    } catch (_) {
-      _fail(EvidenceStatus.unavailable);
+      final permissionDenied =
+          error is CameraException &&
+          const {
+            'CameraAccessDenied',
+            'CameraAccessDeniedWithoutPrompt',
+            'CameraAccessRestricted',
+          }.contains(error.code);
+      _reportOpeningFailure(
+        permissionDenied ? EvidenceStatus.denied : EvidenceStatus.unavailable,
+      );
+    } finally {
+      _opening = false;
+      // The app might have resumed while a previous open was being cancelled.
+      if (mounted &&
+          _foreground &&
+          _controller == null &&
+          _openingFailure == null) {
+        unawaited(_open());
+      }
     }
   }
 
-  Future<void> _takePhoto(CameraController controller) async {
-    if (_taking ||
-        _closing ||
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-      _fail(EvidenceStatus.unavailable);
+  void _reportOpeningFailure(EvidenceStatus status) {
+    setState(() {
+      _openingFailure = status;
+      _releaseController();
+    });
+    widget.onResult(CaptureResult(status));
+  }
+
+  Future<void> _captureIfDue() async {
+    final controller = _controller;
+    if (_attempted ||
+        !_foreground ||
+        !widget.allowCapture ||
+        widget.elapsed < widget.captureAt ||
+        controller == null ||
+        !controller.value.isInitialized) {
       return;
     }
-    setState(() => _taking = true);
-    File? file;
+
+    _attempted = true;
+    File? tempFile;
     try {
-      final captured = await controller.takePicture();
-      file = File(captured.path);
-      if (!mounted || _closing) return;
-      if (await file.length() > maxPhotoBytes) {
-        _fail(EvidenceStatus.unavailable);
-        return;
-      }
-      final bytes = await file.readAsBytes();
-      if (bytes.isEmpty) {
-        _fail(EvidenceStatus.unavailable);
-        return;
-      }
-      _exit(CaptureResult(EvidenceStatus.saved, bytes));
+      final pending = _pendingPhoto = controller.takePicture();
+      final photo = await pending;
+      if (photo.path.isNotEmpty) tempFile = File(photo.path);
+      if (!_canDeliver(controller)) return;
+
+      final length = await photo.length();
+      final bytes = length > 0 && length <= maxPhotoBytes
+          ? await photo.readAsBytes()
+          : null;
+      if (!_canDeliver(controller)) return;
+      widget.onResult(
+        bytes != null && bytes.isNotEmpty && bytes.length <= maxPhotoBytes
+            ? CaptureResult(EvidenceStatus.saved, bytes)
+            : const CaptureResult(EvidenceStatus.unavailable),
+      );
     } catch (_) {
-      _fail(EvidenceStatus.unavailable);
+      if (_canDeliver(controller)) {
+        widget.onResult(const CaptureResult(EvidenceStatus.unavailable));
+      }
     } finally {
-      if (file != null) {
+      _pendingPhoto = null;
+      if (tempFile != null) {
         try {
-          await file.delete();
+          await tempFile.delete();
         } on FileSystemException {
           // Android also clears files from the app cache as needed.
         }
@@ -135,27 +202,32 @@ class _CameraEvidencePageState extends State<CameraEvidencePage>
     }
   }
 
-  void _fail(EvidenceStatus status) {
-    if (!mounted || _closing || _failure != null) return;
-    _countdownTimer?.cancel();
+  bool _canDeliver(CameraController controller) =>
+      mounted &&
+      _foreground &&
+      widget.allowCapture &&
+      identical(_controller, controller);
+
+  void _releaseController() {
     final controller = _controller;
     _controller = null;
-    setState(() {
-      _failure = CaptureResult(status);
-      _initializing = false;
-      _taking = false;
-    });
-    if (controller != null) unawaited(_disposeCamera(controller));
+    if (controller != null) {
+      _release = _disposeCamera(controller, _pendingPhoto);
+    }
   }
 
-  void _exit(CaptureResult result) {
-    if (!mounted || _closing) return;
-    _closing = true;
-    _countdownTimer?.cancel();
-    Navigator.of(context).pop(result);
-  }
-
-  Future<void> _disposeCamera(CameraController controller) async {
+  Future<void> _disposeCamera(
+    CameraController controller,
+    Future<XFile>? pendingPhoto,
+  ) async {
+    if (pendingPhoto != null) {
+      try {
+        // Let CameraX return the temporary file so it can be deleted.
+        await pendingPhoto;
+      } catch (_) {
+        // Capture errors are handled by the capture itself.
+      }
+    }
     try {
       await controller.dispose();
     } catch (error) {
@@ -164,99 +236,51 @@ class _CameraEvidencePageState extends State<CameraEvidencePage>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_initializing || _controller == null || _closing) return;
-    if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused) {
-      _fail(EvidenceStatus.unavailable);
-    }
-  }
-
-  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _countdownTimer?.cancel();
-    final controller = _controller;
-    if (controller != null) unawaited(_disposeCamera(controller));
+    _releaseController();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final failure = _failure;
+    super.build(context);
     final controller = _controller;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          _exit(failure ?? const CaptureResult(EvidenceStatus.skipped));
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Foto de la rutina'),
-          automaticallyImplyLeading: false,
-        ),
-        body: SafeArea(
-          child: PageBody(
-            children: [
-              if (failure != null) ...[
-                Text(failure.status.label, style: text.headlineSmall),
-                const SizedBox(height: 8),
-                const Text('Puedes continuar y guardar tu cepillado sin foto.'),
-              ] else ...[
-                Text('Apunta a un objeto de prueba', style: text.headlineSmall),
-                const SizedBox(height: 8),
-                const Text('Mantén a las personas fuera del encuadre.'),
-                const SizedBox(height: 16),
-                if (_initializing)
-                  const SectionCard(
-                    color: sky,
-                    child: Column(
-                      children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 12),
-                        Text('Abriendo la cámara de Android…'),
-                      ],
+    final showPreview =
+        _foreground && controller != null && controller.value.isInitialized;
+    return Semantics(
+      label: showPreview
+          ? 'Vista previa de la cámara frontal'
+          : _openingFailure?.label ?? 'Abriendo cámara frontal',
+      child: SizedBox(
+        width: 106,
+        height: 132,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: ColoredBox(
+            color: ink,
+            child: showPreview
+                ? FittedBox(
+                    fit: BoxFit.cover,
+                    child: SizedBox(
+                      width: 106,
+                      child: CameraPreview(controller),
                     ),
                   )
-                else if (controller != null) ...[
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: 280,
-                        maxHeight: 310,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(22),
-                        child: CameraPreview(controller),
-                      ),
-                    ),
+                : Center(
+                    child: _openingFailure == null
+                        ? const SizedBox.square(
+                            dimension: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.videocam_off_outlined,
+                            color: Colors.white,
+                          ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _taking ? 'Tomando la foto…' : 'Foto en $_countdown s',
-                    textAlign: TextAlign.center,
-                    style: text.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ],
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: _taking && failure == null
-                    ? null
-                    : () => _exit(
-                        failure ?? const CaptureResult(EvidenceStatus.skipped),
-                      ),
-                child: Text(
-                  failure == null ? 'Omitir foto' : 'Continuar sin foto',
-                ),
-              ),
-            ],
           ),
         ),
       ),

@@ -8,7 +8,7 @@ Registra seis pantallas reales en PNG o JPEG. Usa el mismo APK release y una cue
 | `02-autenticacion.png` | Formulario de ingreso o registro. Deja oculta o vacía la contraseña. |
 | `03-perfil.png` | Edición del perfil ficticio con alias, edad y avatar. |
 | `04-cepillado.png` | Rutina activa con reloj, instrucción y zona resaltada. |
-| `05-camara.png` | Vista previa real apuntando a un cepillo u objeto, durante la cuenta de cinco segundos. |
+| `05-camara.png` | Guía activa con la vista previa frontal integrada, un cepillo u objeto en cuadro y el reloj visible. |
 | `06-panel-historial.png` | Panel con perfil y al menos un registro visible. |
 
 La forma más rápida es usar la combinación **encendido + bajar volumen** del teléfono durante la pantalla. Para copiar desde PowerShell usa cable USB o adb. Con una sola unidad conectada, este ejemplo guarda la pantalla actual y la copia al proyecto:

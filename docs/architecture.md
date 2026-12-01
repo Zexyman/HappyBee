@@ -7,7 +7,7 @@ flowchart LR
   A[Bienvenida y autenticación] --> F[Firebase Authentication]
   F --> P[Panel y perfil]
   P --> C[Guía de cepillado]
-  C --> M[Cámara Android]
+  C --> M[Cámara frontal integrada]
   C --> R[Repositorio del apoderado]
   P --> R
   R --> D[Cloud Firestore]
@@ -16,7 +16,7 @@ flowchart LR
 
 ## Estado y concurrencia
 
-El reloj usa `Stopwatch`, la interfaz lo consulta con `Timer.periodic` y la zona se deriva del tiempo. El tiempo se pausa cuando la app sale del primer plano o abre la ruta de cámara. `CameraController` se libera al cerrar la ruta y se usa una cámara trasera cuando está disponible. Las fotografías se conservan en memoria antes de guardar.
+El reloj usa `Stopwatch`, la interfaz lo consulta con `Timer.periodic` y la zona se deriva del tiempo. En primer plano, el reloj y la animación siguen mientras se muestra la vista previa frontal y se toma la foto automática en el segundo elegido al azar. El reloj se pausa cuando la app sale del primer plano. `CameraController` se libera al salir de primer plano, finalizar la rutina o desactivar la cámara. Al volver a la guía, la vista previa se reanuda si la rutina sigue activa y la cámara continúa habilitada. La fotografía se conserva temporalmente en memoria hasta guardar o descartarla.
 
 El repositorio usa el mismo ID de sesión para la ruta de Storage y el documento. Primero sube la evidencia y luego sincroniza Firestore. Si falla Firestore, conserva en memoria el mismo registro y permite reintentar. Un cierre forzoso entre esos pasos puede dejar un objeto huérfano en el bucket, que el titular del proyecto puede eliminar desde la consola tras verificar que no existe un registro. Un fallo confirmado de subida permite guardar la sesión con el estado correspondiente. Son operaciones en servicios distintos y tienen confirmaciones independientes.
 

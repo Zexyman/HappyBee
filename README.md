@@ -2,21 +2,6 @@
 
 Happy Bee guía a niñas y niños de 7 a 12 años durante cuatro zonas de cepillado. El apoderado crea un perfil, registra la rutina y consulta su historial privado. Si autoriza la cámara, puede guardar una fotografía opcional tomada durante la sesión.
 
-## Ejecutar el proyecto
-
-1. Abre [la guía de Windows](docs/installation.md) para preparar Flutter, Android y Firebase.
-2. En Firebase, registra el paquete Android `cl.happybee.happybee`, activa Authentication con correo y contraseña y crea Firestore y Storage. Copia `google-services.json` en `android/app/` y publica las reglas del repositorio.
-3. Con un dispositivo conectado, ejecuta:
-
-   ```powershell
-   flutter pub get
-   flutter analyze
-   flutter test
-   flutter run
-   ```
-
-Se usaron Flutter 3.44.6 y Dart 3.12.2 para preparar el proyecto. El teléfono necesita Android 7.0 o superior. Para la firma, usa Java de Android Studio y tu propio keystore. La conexión real a Firebase requiere Internet. Configurar Cloud Storage requiere un proyecto en el plan Blaze.
-
 ## Especificación, pruebas y entrega
 
 - [Requerimientos y trazabilidad](requirements.md) y [especificaciones](specs).

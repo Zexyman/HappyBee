@@ -246,7 +246,7 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
     ),
     const SizedBox(height: 16),
     SectionCard(
-      color: mint,
+      color: sky,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -277,7 +277,7 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
     final zone = brushingZones[index];
     return [
       SectionCard(
-        color: honeyLight,
+        color: cream,
         child: Column(
           children: [
             Text(
@@ -349,7 +349,7 @@ class _RoutinePageState extends State<RoutinePage> with WidgetsBindingObserver {
     ),
     const SizedBox(height: 16),
     SectionCard(
-      color: mint,
+      color: sky,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -416,7 +416,7 @@ class ZoneMap extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            color: selected ? leaf : mint,
+            color: selected ? brandBlue : sky,
           ),
           child: Text(
             brushingZones[index].shortName,
@@ -502,7 +502,7 @@ class _SweepPainter extends CustomPainter {
     final brushY = upper ? 18 + position * 30 : 48 - position * 30;
     final arrowX = size.width - 22;
     final paint = Paint()
-      ..color = leaf
+      ..color = brandBlue
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(Offset(arrowX, 12), Offset(arrowX, 55), paint);
@@ -510,12 +510,12 @@ class _SweepPainter extends CustomPainter {
     final base = upper ? 46.0 : 21.0;
     canvas.drawLine(Offset(arrowX, tip), Offset(arrowX - 7, base), paint);
     canvas.drawLine(Offset(arrowX, tip), Offset(arrowX + 7, base), paint);
-    paint.color = honey;
+    paint.color = beeYellow;
     canvas.drawRRect(
       RRect.fromLTRBR(12, brushY, 104, brushY + 10, const Radius.circular(5)),
       paint,
     );
-    paint.color = leaf;
+    paint.color = brandBlue;
     for (var x = 17.0; x <= 47; x += 6) {
       canvas.drawLine(Offset(x, brushY - 5), Offset(x, brushY), paint);
     }

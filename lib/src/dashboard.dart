@@ -74,7 +74,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('HappyBee'),
+        title: const Text('Happy Bee'),
         actions: [
           IconButton(
             tooltip: 'Cerrar sesión',
@@ -114,7 +114,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   const Center(child: CircularProgressIndicator())
                 else if (child == null)
                   SectionCard(
-                    color: honeyLight,
+                    color: cream,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -135,7 +135,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   )
                 else ...[
                   SectionCard(
-                    color: honeyLight,
+                    color: cream,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -275,7 +275,7 @@ class _SessionHistoryState extends State<SessionHistory> {
               const Center(child: CircularProgressIndicator())
             else ...[
               SectionCard(
-                color: mint,
+                color: sky,
                 child: Text(
                   '${sessions.length} registradas · '
                   '${sessions.where((session) => session.completed).length} completas',
@@ -296,7 +296,7 @@ class _SessionHistoryState extends State<SessionHistory> {
                     ),
                     leading: Icon(
                       session.completed ? Icons.check_circle : Icons.timelapse,
-                      color: leaf,
+                      color: brandBlue,
                     ),
                     title: Text(_date(context, session.startedAt)),
                     subtitle: Text(

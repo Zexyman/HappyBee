@@ -27,7 +27,7 @@ class HappyBeeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'HappyBee',
+      title: 'Happy Bee',
       debugShowCheckedModeBanner: false,
       locale: const Locale('es', 'CL'),
       supportedLocales: const [Locale('es', 'CL'), Locale('es')],
@@ -50,7 +50,7 @@ class FirebaseSetupPage extends StatelessWidget {
             SizedBox(height: 38),
             BeeMark(size: 86),
             SizedBox(height: 20),
-            Text('Conecta HappyBee a Firebase', textAlign: TextAlign.center),
+            Text('Conecta Happy Bee a Firebase', textAlign: TextAlign.center),
             SizedBox(height: 12),
             Text(
               'Copia google-services.json en android/app y recompila la aplicación. '

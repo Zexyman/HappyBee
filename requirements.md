@@ -1,8 +1,8 @@
-# Requerimientos de HappyBee
+# Requerimientos de Happy Bee
 
 Versión 1.0 · Alcance de la evaluación CP-430-0
 
-HappyBee acompaña a niñas y niños de 7 a 12 años en una rutina de higiene bucal. El apoderado controla su cuenta, un perfil infantil y el historial. La demostración usa un alias ficticio y fotografía un objeto sin personas. La pauta entregada es la fuente del alcance y de los identificadores RF.
+Happy Bee acompaña a niñas y niños de 7 a 12 años en una rutina de higiene bucal. El apoderado controla su cuenta, un perfil infantil y el historial. La demostración usa un alias ficticio y fotografía un objeto sin personas. La pauta entregada es la fuente del alcance y de los identificadores RF.
 
 | ID | Resultado verificable | Especificación | Pruebas |
 | --- | --- | --- | --- |

@@ -13,7 +13,7 @@ class AvatarBadge extends StatelessWidget {
     return CircleAvatar(
       radius: 25,
       backgroundColor: Colors.white,
-      foregroundColor: leaf,
+      foregroundColor: brandBlue,
       child: switch (avatar) {
         ChildAvatar.bee => const BeeMark(size: 34),
         ChildAvatar.star => const Icon(Icons.star_rounded, size: 30),

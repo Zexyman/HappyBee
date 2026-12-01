@@ -143,23 +143,17 @@ class _AuthPageState extends State<AuthPage> {
             children: [
               const SizedBox(height: 35),
               const SectionCard(
-                color: honeyLight,
+                color: sky,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 22),
-                  child: BeeMark(size: 155),
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  child: BrandWordmark(),
                 ),
               ),
               const SizedBox(height: 26),
               Text(
-                'HappyBee',
-                textAlign: TextAlign.center,
-                style: text.displaySmall?.copyWith(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 8),
-              Text(
                 'Dos minutos para cuidar tu sonrisa',
                 textAlign: TextAlign.center,
-                style: text.titleLarge,
+                style: text.headlineMedium,
               ),
               const SizedBox(height: 32),
               FilledButton(
@@ -183,7 +177,7 @@ class _AuthPageState extends State<AuthPage> {
           onPressed: _busy ? null : () => _show(AuthMode.welcome),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
-        title: const Text('HappyBee'),
+        title: const Text('Happy Bee'),
       ),
       body: SafeArea(
         child: PageBody(

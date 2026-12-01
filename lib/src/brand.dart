@@ -1,33 +1,45 @@
 import 'package:flutter/material.dart';
 
-const honey = Color(0xFFFFC94A);
-const ink = Color(0xFF26352D);
-const leaf = Color(0xFF237451);
-const cream = Color(0xFFFFFAEC);
-const mint = Color(0xFFE6F3E9);
-const honeyLight = Color(0xFFFFEAB2);
+const beeYellow = Color(0xFFFEEF2F);
+const ink = Color(0xFF231F20);
+const brandBlue = Color(0xFF2773BA);
+const blueWhite = Color(0xFFEEF5FC);
+const sky = Color(0xFFE1EEF9);
+const cream = Color(0xFFFDFAD7);
+const brandFont = 'LouisGeorgeCafe';
 
 ThemeData happyBeeTheme() {
   const scheme = ColorScheme.light(
-    primary: leaf,
+    primary: brandBlue,
     onPrimary: Colors.white,
-    primaryContainer: mint,
+    primaryContainer: sky,
     onPrimaryContainer: ink,
-    secondary: honey,
+    secondary: beeYellow,
     onSecondary: ink,
-    secondaryContainer: honeyLight,
+    secondaryContainer: cream,
     onSecondaryContainer: ink,
-    surface: cream,
+    surface: blueWhite,
     onSurface: ink,
     error: Color(0xFFB3261E),
   );
   final theme = ThemeData(useMaterial3: true, colorScheme: scheme);
+  final base = theme.textTheme.apply(bodyColor: ink, displayColor: brandBlue);
+  TextStyle? heading(TextStyle? style) =>
+      style?.copyWith(fontFamily: brandFont, fontWeight: FontWeight.w700);
   return theme.copyWith(
-    scaffoldBackgroundColor: cream,
-    textTheme: theme.textTheme.apply(bodyColor: ink, displayColor: ink),
+    scaffoldBackgroundColor: blueWhite,
+    textTheme: base.copyWith(
+      displayLarge: heading(base.displayLarge),
+      displayMedium: heading(base.displayMedium),
+      displaySmall: heading(base.displaySmall),
+      headlineLarge: heading(base.headlineLarge),
+      headlineMedium: heading(base.headlineMedium),
+      headlineSmall: heading(base.headlineSmall),
+      titleLarge: heading(base.titleLarge?.copyWith(color: brandBlue)),
+    ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: cream,
-      foregroundColor: ink,
+      backgroundColor: blueWhite,
+      foregroundColor: brandBlue,
       scrolledUnderElevation: 0,
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -44,6 +56,22 @@ ThemeData happyBeeTheme() {
       ),
     ),
   );
+}
+
+class BrandWordmark extends StatelessWidget {
+  const BrandWordmark({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Image.asset(
+        'assets/brand/logo/logo-principal.png',
+        width: 265,
+        fit: BoxFit.contain,
+        semanticLabel: 'Happy Bee',
+      ),
+    );
+  }
 }
 
 class BeeMark extends StatelessWidget {

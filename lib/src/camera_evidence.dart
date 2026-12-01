@@ -213,7 +213,7 @@ class _CameraEvidencePageState extends State<CameraEvidencePage>
                 const SizedBox(height: 16),
                 if (_initializing)
                   const SectionCard(
-                    color: mint,
+                    color: sky,
                     child: Column(
                       children: [
                         CircularProgressIndicator(),

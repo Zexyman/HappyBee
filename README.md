@@ -26,4 +26,5 @@ Se usaron Flutter 3.44.6 y Dart 3.12.2 para preparar el proyecto. El teléfono n
 - [Manual de marca](assets/brand/brand-guidelines.md), [material gráfico](assets/play-store) y [ficha comercial](assets/play-store/ficha-comercial.md).
 - [Política de privacidad de demostración](docs/privacy-policy.md) y [uso de IA y recursos](docs/autoría.md).
 
-**GitHub Release v1.0.0** · Reemplaza esta línea por el enlace al Release que contiene el APK una vez publicado.
+- [GitHub Release v1.0.0 con el APK firmado](https://github.com/Zexyman/HappyBee/releases/tag/v1.0.0)
+- SHA-256 del APK: `ff08ca14ec90337ea579413f0c6288fcbb5b85550fc1e38642266bd329af9ae2`
